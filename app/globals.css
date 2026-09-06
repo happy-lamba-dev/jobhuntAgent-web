@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+/*
+  Dark-first palette.
+
+  Tokens are plain CSS custom properties so they can be swapped at runtime, and
+  `@theme inline` maps them into Tailwind utilities (bg-surface, text-muted, …).
+  Light mode is a token override, so no component needs a dark: variant.
+*/
+
+:root {
+  --canvas: #0a0c11;
+  --surface: #12151c;
+  --surface-raised: #171b24;
+  --surface-hover: #1c212c;
+  --line: #232936;
+  --line-strong: #313a4d;
+
+  --text: #e8ecf4;
+  --text-secondary: #a3adc2;
+  --text-muted: #6b7688;
+
+  --accent: #4ade80;
+  --accent-dim: #22c55e;
+  --accent-wash: rgba(74, 222, 128, 0.1);
+
+  --info: #60a5fa;
+  --info-wash: rgba(96, 165, 250, 0.1);
+
+  --warn: #fbbf24;
+  --warn-wash: rgba(251, 191, 36, 0.1);
+
+  --danger: #f87171;
+  --danger-wash: rgba(248, 113, 113, 0.1);
+
+  --violet: #a78bfa;
+  --violet-wash: rgba(167, 139, 250, 0.1);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --canvas: #f7f8fa;
+    --surface: #ffffff;
+    --surface-raised: #ffffff;
+    --surface-hover: #f2f4f7;
+    --line: #e3e7ed;
+    --line-strong: #cdd4de;
+
+    --text: #10131a;
+    --text-secondary: #4a5464;
+    --text-muted: #7b8595;
+
+    --accent: #16a34a;
+    --accent-dim: #15803d;
+    --accent-wash: rgba(22, 163, 74, 0.09);
+
+    --info: #2563eb;
+    --info-wash: rgba(37, 99, 235, 0.09);
+
+    --warn: #b45309;
+    --warn-wash: rgba(180, 83, 9, 0.09);
+
+    --danger: #dc2626;
+    --danger-wash: rgba(220, 38, 38, 0.09);
+
+    --violet: #7c3aed;
+    --violet-wash: rgba(124, 58, 237, 0.09);
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-hover: var(--surface-hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-body: var(--text);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+
+  --color-accent: var(--accent);
+  --color-accent-dim: var(--accent-dim);
+  --color-accent-wash: var(--accent-wash);
+  --color-info: var(--info);
+  --color-info-wash: var(--info-wash);
+  --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
+  --color-danger: var(--danger);
+  --color-danger-wash: var(--danger-wash);
+  --color-violet: var(--violet);
+  --color-violet-wash: var(--violet-wash);
+
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, "Cascadia Code", monospace;
+}
+
+html,
+body {
+  background: var(--canvas);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Scrollbars that do not fight the dark palette. */
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 6px;
+  border: 3px solid var(--canvas);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Visible focus for keyboard users — the triage feed is keyboard-driven. */
+:focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.animate-pulse-soft {
+  animation: pulse-soft 1.8s ease-in-out infinite;
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-slide-up {
+  animation: slide-up 0.22s ease-out;
+}
+
+/* Rendered markdown inside the approval gate. */
+.prose-resume {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+.prose-resume h1 {
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 650;
+  margin: 0 0 0.35rem;
+}
+.prose-resume h2 {
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 1.15rem 0 0.4rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.prose-resume h3 {
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0.75rem 0 0.2rem;
+}
+.prose-resume p {
+  margin: 0 0 0.6rem;
+}
+.prose-resume ul {
+  margin: 0 0 0.7rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.prose-resume li {
+  margin-bottom: 0.25rem;
+}
+.prose-resume strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.prose-resume em {
+  color: var(--text-muted);
+}
+.prose-resume code {
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  background: var(--surface-hover);
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+}
