@@ -143,6 +143,8 @@ export default function ApplicationReviewPage({ params }) {
         </Card>
       )}
 
+      <Documents entry={entry} />
+
       <div className="grid gap-6 lg:grid-cols-3">
         {/* --- generated material ---------------------------------------- */}
         <section className="lg:col-span-2">
@@ -398,6 +400,55 @@ export default function ApplicationReviewPage({ params }) {
  * text this system generated itself in a known shape. Anything unrecognized
  * falls through as a plain paragraph rather than breaking the layout.
  */
+/**
+ * The compiled CV and cover letter, with the checks they passed or failed.
+ * A failed check is shown, never hidden: the PDF is still there to inspect.
+ */
+function Documents({ entry }) {
+  const docs = entry.documents;
+  if (!docs || docs.status === 'none') return null;
+
+  if (docs.status !== 'ready') {
+    return (
+      <Card className="p-4">
+        <p className="text-sm font-medium">PDF documents {docs.status === 'skipped' ? 'skipped' : 'failed'}</p>
+        <p className="mt-1 text-xs leading-relaxed text-secondary">{docs.error}</p>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-medium">Application documents</p>
+        <div className="flex gap-2">
+          {docs.has_cv && (
+            <a href={api.queuePdfUrl(entry.id, 'cv.pdf')} target="_blank" rel="noopener noreferrer">
+              <Button size="sm">CV (PDF)</Button>
+            </a>
+          )}
+          {docs.has_cover_letter && (
+            <a href={api.queuePdfUrl(entry.id, 'cover-letter.pdf')} target="_blank" rel="noopener noreferrer">
+              <Button size="sm">Cover letter (PDF)</Button>
+            </a>
+          )}
+        </div>
+      </div>
+      <ul className="mt-3 space-y-1.5">
+        {docs.checks.map((check) => (
+          <li key={check.name} className="flex gap-2 text-xs leading-relaxed text-secondary">
+            <span className={check.passed ? 'text-accent' : 'text-danger'}>{check.passed ? '✓' : '✗'}</span>
+            <span>
+              {check.name}
+              <span className="text-muted"> · {check.detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 function Markdown({ text }) {
   if (!text) return <p className="text-xs text-muted">Nothing generated yet.</p>;
 

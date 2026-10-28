@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { api } from '@/lib/api.js';
 import { useFetch } from '@/lib/hooks.js';
 import {
-  Card, ScoreBadge, StatusPill, ErrorPanel, Skeleton, EmptyState, relativeTime,
+  Card, ScoreBadge, StatusPill, ErrorPanel, Skeleton, EmptyState, Button, relativeTime,
 } from '@/components/ui.jsx';
 
 /**
@@ -21,6 +21,8 @@ export default function QueuePage() {
 
   const entries = data?.queue ?? [];
   const counts = data?.counts ?? {};
+  /** Approved, but the materials have not been generated yet. */
+  const pending = counts.GENERATING ?? 0;
 
   return (
     <div className="space-y-6">
@@ -48,15 +50,39 @@ export default function QueuePage() {
       {loading && entries.length === 0 ? (
         <Skeleton rows={3} />
       ) : entries.length === 0 ? (
-        <EmptyState
-          title="Nothing waiting"
-          hint="When a job scores 90+, or you approve one from triage, the agent prepares the application on its next run and it lands here."
-          action={
-            <Link href="/triage" className="text-xs text-info hover:underline">
-              Go to triage →
-            </Link>
-          }
-        />
+        /*
+         * "Nothing waiting" is only true when nothing is queued at all.
+         *
+         * Approving a job creates its queue entry in GENERATING and stops —
+         * the API never calls a model, so the materials are written by the next
+         * agent run. Showing "nothing waiting" in that gap told people their
+         * approval had vanished, which is the one thing it must not do.
+         */
+        pending > 0 ? (
+          <EmptyState
+            title={`${pending} application${pending > 1 ? 's' : ''} queued — not prepared yet`}
+            hint={
+              'Your approval was saved. Writing the tailored resume and cover letter costs ' +
+              'tokens, so it happens during an agent run rather than on a page click — the ' +
+              'dashboard stays free to browse. Start a run and they will appear here.'
+            }
+            action={
+              <Link href="/">
+                <Button variant="primary" size="sm">Go to dashboard and run the agent</Button>
+              </Link>
+            }
+          />
+        ) : (
+          <EmptyState
+            title="Nothing waiting"
+            hint="When a job scores 90+, or you approve one from triage, the agent prepares the application on its next run and it lands here."
+            action={
+              <Link href="/triage" className="text-xs text-info hover:underline">
+                Go to triage →
+              </Link>
+            }
+          />
+        )
       ) : (
         <>
           <div className="flex flex-wrap gap-2 text-xs text-muted">

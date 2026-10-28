@@ -25,6 +25,10 @@ const MODE_COPY = {
     label: 'Auto failover',
     hint: 'Try providers in priority order. When one is rate limited, switch to the next automatically.',
   },
+  'force_claude-code': {
+    label: 'Claude Code only',
+    hint: 'Use the logged-in Claude Code CLI exclusively. If its usage limit is hit, tailoring is deferred rather than switching.',
+  },
   force_groq: {
     label: 'Groq only',
     hint: 'Use Groq exclusively. If it is rate limited, tailoring is deferred rather than switching.',

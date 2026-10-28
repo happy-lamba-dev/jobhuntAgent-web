@@ -45,7 +45,11 @@ export function JobCard({ job, selected, onApprove, onSkip, onSelect, busy }) {
 
             <div className="flex shrink-0 items-center gap-1.5">
               {job.change_state === 'NEW' && <StatusPill value="NEW" />}
-              <StatusPill value={job.priority} />
+              {/* A label, not a control — the buttons are at the bottom right. */}
+              <StatusPill
+                value={job.priority}
+                title={`Scored ${job.match_score}/100 — use Approve or Skip below`}
+              />
             </div>
           </div>
 
@@ -104,8 +108,14 @@ export function JobCard({ job, selected, onApprove, onSkip, onSelect, busy }) {
               )}
             </div>
 
+            {/*
+              Always visible, not hover-revealed. Approve and Skip are the only
+              two things this screen exists for; hiding them until hover made
+              the card's one clickable-looking element the priority pill beside
+              the title — which is a label, and does nothing when clicked.
+            */}
             <div
-              className="flex items-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
+              className="flex items-center gap-1.5"
               onClick={(event) => event.stopPropagation()}
             >
               <a

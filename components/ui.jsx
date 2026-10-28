@@ -56,12 +56,15 @@ const STATUS_TONE = {
   CANCELLED: 'bg-hover text-muted border-line',
 };
 
-export function StatusPill({ value, className = '' }) {
+export function StatusPill({ value, className = '', ...rest }) {
   if (!value) return null;
   const tone = STATUS_TONE[value] ?? PRIORITY_TONE[value] ?? 'bg-hover text-muted border-line';
 
+  // ...rest so a caller can attach a `title`. Without it the prop was accepted
+  // and silently dropped, which is worse than not accepting it.
   return (
     <span
+      {...rest}
       className={`${tone} ${className} inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium tracking-wide`}
     >
       {value === 'RUNNING' && <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse-soft" />}
