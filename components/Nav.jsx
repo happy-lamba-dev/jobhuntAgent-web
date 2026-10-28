@@ -10,7 +10,10 @@ const LINKS = [
   { href: '/jobs', label: 'Jobs' },
   { href: '/triage', label: 'Triage' },
   { href: '/queue', label: 'Review' },
+  { href: '/inbox', label: 'Inbox' },
+  { href: '/upskill', label: 'Upskill' },
   { href: '/resume', label: 'Resume' },
+  { href: '/expand', label: 'Expand' },
   { href: '/settings', label: 'Settings' },
 ];
 

@@ -445,7 +445,31 @@ function Documents({ entry }) {
           </li>
         ))}
       </ul>
+      <Review review={docs.review} />
     </Card>
+  );
+}
+
+/** The hiring-manager pass over the drafts: what it criticised and whether its fixes were used. */
+function Review({ review }) {
+  if (!review || !review.verdict || review.verdict === 'off') return null;
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <p className="text-xs font-medium text-body">
+        Hiring-manager review
+        <span className={`ml-2 font-normal ${review.applied ? 'text-accent' : 'text-muted'}`}>{review.note}</span>
+      </p>
+      {review.critique.length > 0 && (
+        <ul className="mt-2 space-y-1.5">
+          {review.critique.map((item, index) => (
+            <li key={index} className="text-xs leading-relaxed text-secondary">
+              <span className="text-muted">{item.area}:</span> {item.issue}
+              {item.change && <span className="text-muted"> → {item.change}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

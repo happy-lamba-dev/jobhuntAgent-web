@@ -275,6 +275,9 @@ export default function JobDetailPage({ params }) {
             {!job.matched_skills?.length && !job.missing_skills?.length && (
               <p className="text-xs text-muted">The posting did not list skills we could parse.</p>
             )}
+            <Link href={`/upskill?job=${job.id}`} className="mt-3 inline-block text-xs text-accent hover:underline">
+              Study plan for this job →
+            </Link>
           </Card>
 
           {/* Actions */}

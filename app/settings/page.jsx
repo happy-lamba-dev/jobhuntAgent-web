@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { api } from '@/lib/api.js';
 import { useFetch, usePolling } from '@/lib/hooks.js';
-import { Card, Button, Spinner, ErrorPanel, Skeleton } from '@/components/ui.jsx';
+import { Card, Button, Spinner, ErrorPanel, Skeleton, relativeTime } from '@/components/ui.jsx';
+import { TaskPanel } from '@/components/TaskPanel.jsx';
 
 /**
  * LLM provider control.
@@ -245,6 +246,17 @@ export default function SettingsPage() {
           </Row>
 
           <Row
+            title="Hiring-manager review"
+            hint="A second pass critiques each CV and cover letter against the posting and applies its fixes if they pass the no-invention check. One extra model call per application."
+          >
+            <Toggle
+              checked={settings.document_review_enabled ?? true}
+              disabled={saving}
+              onChange={(value) => save({ document_review_enabled: value })}
+            />
+          </Row>
+
+          <Row
             title="Paid job sources"
             hint="LinkedIn, Naukri and Wellfound scrapers. Off by default, and still gated by a spend ceiling in config."
           >
@@ -256,6 +268,8 @@ export default function SettingsPage() {
           </Row>
         </Card>
       </section>
+
+      <Integrations />
 
       <p className="text-[11px] leading-relaxed text-muted">
         API keys live in the backend&apos;s <code className="font-mono">.env</code> file and are
@@ -400,6 +414,52 @@ function ProviderCard({
         )}
       </div>
     </Card>
+  );
+}
+
+/** Gmail and Notion: whether they are set up, and the Notion sync button. */
+function Integrations() {
+  const { data, refetch } = useFetch(() => api.integrations());
+  if (!data) return null;
+  const { gmail, notion } = data;
+
+  return (
+    <section>
+      <h2 className="mb-3 text-sm font-medium">Integrations</h2>
+      <div className="space-y-3">
+        <Card className="divide-y divide-line">
+          <Row
+            title="Gmail"
+            hint={gmail.configured
+              ? `Connected (read-only). ${gmail.last_sync ? `Last synced ${relativeTime(gmail.last_sync)}.` : 'Not synced yet.'} Run it from the Inbox page.`
+              : 'Not connected. Set GMAIL_USER and GMAIL_APP_PASSWORD (a Google app password) in the backend .env.'}
+          >
+            <span className={`text-xs ${gmail.configured ? 'text-accent' : 'text-muted'}`}>{gmail.configured ? 'on' : 'off'}</span>
+          </Row>
+          <Row
+            title="Notion"
+            hint={notion.configured
+              ? notion.database_url
+                ? 'Pushes jobs scoring 60+ and every tracked application to your "Job Search Pipeline" database. One-way; notes you add in Notion are kept.'
+                : notion.parent_page_set
+                  ? 'Ready. The first sync creates a "Job Search Pipeline" database under your page.'
+                  : 'Set NOTION_PARENT_PAGE_ID to a page shared with your integration.'
+              : 'Not connected. Create an integration at notion.so/my-integrations, share a page with it, and set NOTION_API_TOKEN and NOTION_PARENT_PAGE_ID in the backend .env.'}
+          >
+            {notion.database_url ? (
+              <a href={notion.database_url} target="_blank" rel="noopener noreferrer" className="text-xs text-accent hover:underline">
+                Open database
+              </a>
+            ) : (
+              <span className={`text-xs ${notion.configured ? 'text-accent' : 'text-muted'}`}>{notion.configured ? 'on' : 'off'}</span>
+            )}
+          </Row>
+        </Card>
+        {notion.configured && (
+          <TaskPanel type="notion-sync" label="Sync to Notion" disabled={!notion.database_url && !notion.parent_page_set} onDone={refetch} />
+        )}
+      </div>
+    </section>
   );
 }
 
