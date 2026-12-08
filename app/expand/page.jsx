@@ -41,7 +41,7 @@ export default function ExpandPage() {
       <Card className="space-y-4 p-4">
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={includeGithub} onChange={(e) => setIncludeGithub(e.target.checked)} />
-          Scan my public GitHub repositories (from the github link in config/profile.json)
+          Scan my public GitHub repositories (from the GitHub link on your Profile page)
         </label>
 
         <div className="space-y-3">

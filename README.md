@@ -2,6 +2,8 @@
 
 The UI for [`jobhuntAgent`](../jobhuntAgent). Next.js 15, React 19, Tailwind 4. Plain JavaScript — no TypeScript, no build step beyond Next's own.
 
+> **Using the site (not developing it)?** See [USER_GUIDE.md](USER_GUIDE.md): sign-up, profile, connecting Gmail, LinkedIn alerts and the daily workflow.
+
 It is a thin client. All state lives in the agent's database and is read through the agent's local API; this app holds no business logic of its own.
 
 ## Running it
@@ -19,8 +21,14 @@ Or start both at once from the agent repo: `npm run dev`.
 `.env.local` holds one value:
 
 ```
-NEXT_PUBLIC_API_BASE=http://127.0.0.1:4000
+API_INTERNAL_URL=http://127.0.0.1:4000
 ```
+
+The browser only ever calls `/api/*` on this dashboard; `next.config.mjs`
+forwards it to the agent API. That keeps the session cookie first-party and
+httpOnly, and lets other devices use the site (e.g. through `ngrok http 3000`)
+without exposing the API. Signed-out visitors are sent to `/login`
+(`middleware.js`); new people sign up at `/signup` and fill in their Profile.
 
 If a page says "the agent API is not running", that is exactly what it means — start `npm run api` in the agent repo.
 
@@ -33,7 +41,8 @@ If a page says "the agent API is not running", that is exactly what it means —
 | **Triage** | The 70–89 band — what the scorer was not confident enough to decide alone. Fully keyboard-driven (`j`/`k` to move, `a` to approve, `s` to skip) with optimistic writes and rollback, because waiting a round trip per job across thirty of them feels like wading. |
 | **Review** | Prepared applications waiting on you. Nothing here can submit — see below. |
 | **Resume** | Your master resume. Deliberately plain: one text area, one save. |
-| **Settings** | LLM provider health and failover control. |
+| **Profile** | What your jobs are scored against, where they come from, your Gmail/Notion connections, and your password. |
+| **Settings** | Which LLM writes your applications; provider health. Provider on/off and order are admin-only. |
 
 ## Two things the UI is careful about
 

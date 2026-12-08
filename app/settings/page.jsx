@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { api } from '@/lib/api.js';
 import { useFetch, usePolling } from '@/lib/hooks.js';
-import { Card, Button, Spinner, ErrorPanel, Skeleton, relativeTime } from '@/components/ui.jsx';
-import { TaskPanel } from '@/components/TaskPanel.jsx';
+import Link from 'next/link';
+import { Card, Button, Spinner, ErrorPanel, Skeleton } from '@/components/ui.jsx';
 
 /**
  * LLM provider control.
@@ -25,6 +25,10 @@ const MODE_COPY = {
   auto: {
     label: 'Auto failover',
     hint: 'Try providers in priority order. When one is rate limited, switch to the next automatically.',
+  },
+  force_codex: {
+    label: 'Codex only',
+    hint: 'Use the ChatGPT account signed in to your local Codex CLI for application writing and research.',
   },
   'force_claude-code': {
     label: 'Claude Code only',
@@ -66,6 +70,9 @@ export default function SettingsPage() {
   const providers = health?.providers ?? data.providers;
   const mode = health?.mode ?? data.mode;
   const settings = data.settings;
+  // Providers and paid sources are shared by everyone on the site, so only the
+  // admin changes them. Which provider writes YOUR applications is yours.
+  const admin = Boolean(data.can_manage_providers);
 
   const save = async (patch) => {
     setSaving(true);
@@ -110,14 +117,19 @@ export default function SettingsPage() {
     });
   };
 
-  const usable = providers.filter((provider) => provider.enabled && provider.has_api_key && provider.available);
+  const usable = providers.filter(
+    (provider) =>
+      (mode === 'auto' || mode === `force_${provider.provider}`) &&
+      provider.enabled && provider.has_api_key && provider.available,
+  );
 
   return (
     <div className="space-y-8">
       <header>
         <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
         <p className="mt-1 text-sm text-muted">
-          Which model writes your applications, and what happens when it runs out of free quota.
+          Choose which provider writes your applications and how usage limits affect your runs. These
+          choices are yours — other people on this site have their own.
         </p>
       </header>
 
@@ -134,8 +146,8 @@ export default function SettingsPage() {
             </p>
             <p className="mt-1 text-xs text-secondary">
               {usable.length > 1
-                ? `${usable[1].label} takes over automatically if it hits a rate limit.`
-                : 'No second provider is available right now, so tailoring pauses if this one is limited.'}
+                ? `${usable[1].label} takes over automatically if this provider hits a rate limit.`
+                : 'Tailoring pauses when the selected provider reaches its usage limit.'}
             </p>
           </>
         ) : (
@@ -152,9 +164,10 @@ export default function SettingsPage() {
 
       {/* --- mode --------------------------------------------------------- */}
       <section>
-        <h2 className="mb-3 text-sm font-medium">Provider selection</h2>
+        <h2 className="mb-1 text-sm font-medium">Which AI writes your applications</h2>
+        <p className="mb-3 text-xs text-muted">Everyone shares the same provider accounts; you choose which one your runs use.</p>
         <div className="grid gap-2 sm:grid-cols-3">
-          {Object.entries(MODE_COPY).map(([value, copy]) => (
+          {data.modes.map((value) => (
             <button
               key={value}
               onClick={() => save({ mode: value })}
@@ -166,9 +179,9 @@ export default function SettingsPage() {
               }`}
             >
               <span className={`text-sm font-medium ${mode === value ? 'text-info' : 'text-body'}`}>
-                {copy.label}
+                {MODE_COPY[value]?.label ?? value}
               </span>
-              <span className="mt-1 block text-[11px] leading-relaxed text-muted">{copy.hint}</span>
+              <span className="mt-1 block text-[11px] leading-relaxed text-muted">{MODE_COPY[value]?.hint}</span>
             </button>
           ))}
         </div>
@@ -187,7 +200,12 @@ export default function SettingsPage() {
 
       {/* --- providers ---------------------------------------------------- */}
       <section>
-        <h2 className="mb-3 text-sm font-medium">Providers</h2>
+        <h2 className="mb-1 text-sm font-medium">Providers</h2>
+        <p className="mb-3 text-xs text-muted">
+          {admin
+            ? 'Shared by everyone on this site. Turning one off or reordering affects all users.'
+            : 'Shared by everyone on this site and managed by the admin. You can test a connection.'}
+        </p>
         <div className="space-y-3">
           {providers.map((provider, index) => (
             <ProviderCard
@@ -198,6 +216,7 @@ export default function SettingsPage() {
               testing={testing === provider.provider}
               testResult={testResults[provider.provider]}
               saving={saving}
+              admin={admin}
               onToggle={() => save({ providers: [{ provider: provider.provider, enabled: !provider.enabled }] })}
               onPromote={() => swapPriority(provider)}
               onModel={(model) => save({ providers: [{ provider: provider.provider, model }] })}
@@ -256,34 +275,36 @@ export default function SettingsPage() {
             />
           </Row>
 
-          <Row
-            title="Paid job sources"
-            hint="LinkedIn, Naukri and Wellfound scrapers. Off by default, and still gated by a spend ceiling in config."
-          >
-            <Toggle
-              checked={settings.paid_sources_enabled}
-              disabled={saving}
-              onChange={(value) => save({ paid_sources_enabled: value })}
-            />
-          </Row>
+          {admin && (
+            <Row
+              title="Paid job sources"
+              hint="LinkedIn, Naukri and Wellfound scrapers, paid from the site owner's Apify account. Off by default, and still gated by a spend ceiling in config."
+            >
+              <Toggle
+                checked={settings.paid_sources_enabled}
+                disabled={saving}
+                onChange={(value) => save({ paid_sources_enabled: value })}
+              />
+            </Row>
+          )}
         </Card>
       </section>
 
-      <Integrations />
-
       <p className="text-[11px] leading-relaxed text-muted">
-        API keys live in the backend&apos;s <code className="font-mono">.env</code> file and are
-        never sent to this dashboard. This page only ever shows whether a key is present.
+        Gmail and Notion are connected per person on your{' '}
+        <Link href="/profile" className="text-info hover:underline">Profile</Link> page. Provider API keys
+        live on the server and are never sent to this dashboard; this page only shows whether a key is present.
       </p>
     </div>
   );
 }
 
 function ProviderCard({
-  provider, isFirst, models, testing, testResult, saving,
+  provider, isFirst, models, testing, testResult, saving, admin,
   onToggle, onPromote, onModel, onTest, onResetHealth,
 }) {
   const health = HEALTH_COPY[provider.health] ?? HEALTH_COPY.UNKNOWN;
+  const cliProvider = provider.provider === 'codex' || provider.provider === 'claude-code';
   const capUsed =
     provider.daily_request_cap
       ? Math.min(100, Math.round((provider.usage.requests / provider.daily_request_cap) * 100))
@@ -307,18 +328,26 @@ function ProviderCard({
               {provider.cooldown_remaining_seconds > 0 && (
                 <span className="text-muted"> · {provider.cooldown_remaining_seconds}s left</span>
               )}
-              {!provider.has_api_key && <span className="text-danger"> · no API key in .env</span>}
+              {!provider.has_api_key && (
+                <span className="text-danger">{cliProvider ? ' · CLI sign-in needed' : ' · API key needed'}</span>
+              )}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          {!isFirst && provider.enabled && (
+          {admin && !isFirst && provider.enabled && (
             <Button size="sm" variant="ghost" onClick={onPromote} disabled={saving}>
               Make primary
             </Button>
           )}
-          <Toggle checked={provider.enabled} disabled={saving} onChange={onToggle} />
+          {admin ? (
+            <Toggle checked={provider.enabled} disabled={saving} onChange={onToggle} />
+          ) : (
+            <span className={`text-xs ${provider.enabled ? 'text-accent' : 'text-muted'}`}>
+              {provider.enabled ? 'on' : 'off'}
+            </span>
+          )}
         </div>
       </div>
 
@@ -328,7 +357,7 @@ function ProviderCard({
           <p className="font-mono text-[10px] leading-relaxed break-words text-muted">
             {provider.last_error.slice(0, 240)}
           </p>
-          {provider.health === 'BAD_KEY' && (
+          {admin && provider.health === 'BAD_KEY' && (
             <div className="mt-2 flex items-center gap-2">
               {provider.console_url && (
                 <a
@@ -341,7 +370,7 @@ function ProviderCard({
                 </a>
               )}
               <Button size="sm" variant="ghost" onClick={onResetHealth} disabled={saving}>
-                Retry with the current key
+                Retry connection
               </Button>
             </div>
           )}
@@ -353,13 +382,13 @@ function ProviderCard({
           Model
           <select
             value={provider.model}
-            disabled={saving || models.length === 0}
+            disabled={saving || models.length === 0 || !admin}
             onChange={(event) => onModel(event.target.value)}
             className="rounded-lg border border-line bg-canvas px-2 py-1 font-mono text-[11px] text-body focus:border-line-strong focus:outline-none"
           >
             {(models.length > 0 ? models : [provider.model]).map((model) => (
               <option key={model} value={model}>
-                {model}
+                {provider.provider === 'codex' && model === 'default' ? 'Codex default' : model}
               </option>
             ))}
           </select>
@@ -408,58 +437,12 @@ function ProviderCard({
 
         {provider.daily_request_cap && (
           <p className="mt-1.5 text-[10px] text-muted">
-            The cap shown is what you put in config/llm.json — the provider&apos;s own limit is what
+            The cap shown is shared by everyone on this site — the provider&apos;s own limit is what
             actually applies.
           </p>
         )}
       </div>
     </Card>
-  );
-}
-
-/** Gmail and Notion: whether they are set up, and the Notion sync button. */
-function Integrations() {
-  const { data, refetch } = useFetch(() => api.integrations());
-  if (!data) return null;
-  const { gmail, notion } = data;
-
-  return (
-    <section>
-      <h2 className="mb-3 text-sm font-medium">Integrations</h2>
-      <div className="space-y-3">
-        <Card className="divide-y divide-line">
-          <Row
-            title="Gmail"
-            hint={gmail.configured
-              ? `Connected (read-only). ${gmail.last_sync ? `Last synced ${relativeTime(gmail.last_sync)}.` : 'Not synced yet.'} Run it from the Inbox page.`
-              : 'Not connected. Set GMAIL_USER and GMAIL_APP_PASSWORD (a Google app password) in the backend .env.'}
-          >
-            <span className={`text-xs ${gmail.configured ? 'text-accent' : 'text-muted'}`}>{gmail.configured ? 'on' : 'off'}</span>
-          </Row>
-          <Row
-            title="Notion"
-            hint={notion.configured
-              ? notion.database_url
-                ? 'Pushes jobs scoring 60+ and every tracked application to your "Job Search Pipeline" database. One-way; notes you add in Notion are kept.'
-                : notion.parent_page_set
-                  ? 'Ready. The first sync creates a "Job Search Pipeline" database under your page.'
-                  : 'Set NOTION_PARENT_PAGE_ID to a page shared with your integration.'
-              : 'Not connected. Create an integration at notion.so/my-integrations, share a page with it, and set NOTION_API_TOKEN and NOTION_PARENT_PAGE_ID in the backend .env.'}
-          >
-            {notion.database_url ? (
-              <a href={notion.database_url} target="_blank" rel="noopener noreferrer" className="text-xs text-accent hover:underline">
-                Open database
-              </a>
-            ) : (
-              <span className={`text-xs ${notion.configured ? 'text-accent' : 'text-muted'}`}>{notion.configured ? 'on' : 'off'}</span>
-            )}
-          </Row>
-        </Card>
-        {notion.configured && (
-          <TaskPanel type="notion-sync" label="Sync to Notion" disabled={!notion.database_url && !notion.parent_page_set} onDone={refetch} />
-        )}
-      </div>
-    </section>
   );
 }
 

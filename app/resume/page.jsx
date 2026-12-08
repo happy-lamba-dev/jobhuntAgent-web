@@ -234,7 +234,7 @@ export default function ResumePage() {
       </div>
 
       <p className="text-xs leading-relaxed text-muted">
-        Stored in your own database and served only over localhost. Have a PDF? Open it, select
+        Saved to your account and visible only to you. Have a PDF? Open it, select
         all, and paste — the text is what matters, not the formatting.
       </p>
     </div>

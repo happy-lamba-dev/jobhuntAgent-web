@@ -98,6 +98,7 @@ function JobsBrowser() {
   const jobs = data?.jobs ?? [];
   const pagination = data?.pagination ?? { page: 1, pages: 1, total: 0 };
   const filtered = Boolean(filters.priority || filters.status || filters.changeState || filters.q);
+  const sourceLabel = data?.source_scope === 'linkedin-alerts' ? 'LinkedIn ' : '';
 
   return (
     <div className="space-y-5">
@@ -107,7 +108,7 @@ function JobsBrowser() {
           <p className="mt-1 text-sm text-muted">
             {loading && !data
               ? 'Loading…'
-              : `${pagination.total.toLocaleString()} ${filtered ? 'matching' : 'tracked'} job${
+              : `${pagination.total.toLocaleString()} ${filtered ? 'matching' : 'tracked'} ${sourceLabel}job${
                   pagination.total === 1 ? '' : 's'
                 }`}
           </p>

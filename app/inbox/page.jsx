@@ -63,8 +63,8 @@ export default function InboxPage() {
             <li>Turn on 2-Step Verification for your Google account.</li>
             <li>Create an app password: Google Account → Security → App passwords.</li>
             <li>
-              Add <code className="font-mono">GMAIL_USER</code> and <code className="font-mono">GMAIL_APP_PASSWORD</code> to the
-              backend&apos;s <code className="font-mono">.env</code>, then restart the API.
+              Save your Gmail address and that app password under Connections on your{' '}
+              <Link href="/profile" className="text-info hover:underline">Profile</Link> page.
             </li>
           </ol>
           <p className="mt-2 text-muted">The sync opens your mailbox read-only. It never sends, labels, moves or deletes mail.</p>

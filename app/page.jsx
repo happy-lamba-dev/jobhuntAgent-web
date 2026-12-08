@@ -29,7 +29,7 @@ export default function DashboardPage() {
     );
   }
 
-  const { headline, runs, top_opportunities: top, jobs, resume } = data;
+  const { headline, runs, top_opportunities: top, jobs, resume, profile } = data;
 
   return (
     <div className="space-y-8">
@@ -49,6 +49,23 @@ export default function DashboardPage() {
         applications, which otherwise looks like a silent failure. Say so, at
         the top, until it is dealt with.
       */}
+      {/* A new account has no skills or target titles yet, so nothing can be scored. */}
+      {profile?.gaps?.length > 0 && (
+        <Card className="border-info/30 bg-info-wash p-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium text-info">Set up your profile to start finding jobs</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-secondary">
+                Jobs are scored against your skills, target titles and locations. Still needed: {profile.gaps.join(', ')}.
+              </p>
+            </div>
+            <Link href="/profile">
+              <Button variant="primary" size="sm">Open profile</Button>
+            </Link>
+          </div>
+        </Card>
+      )}
+
       {resume && !resume.present && (
         <Card className="border-warn/30 bg-warn-wash p-4">
           <div className="flex flex-wrap items-center justify-between gap-4">

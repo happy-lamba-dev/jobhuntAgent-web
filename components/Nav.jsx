@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { api } from '@/lib/api.js';
-import { usePolling } from '@/lib/hooks.js';
+import { useFetch, usePolling } from '@/lib/hooks.js';
 
 const LINKS = [
   { href: '/', label: 'Dashboard' },
@@ -14,11 +14,20 @@ const LINKS = [
   { href: '/upskill', label: 'Upskill' },
   { href: '/resume', label: 'Resume' },
   { href: '/expand', label: 'Expand' },
+  { href: '/profile', label: 'Profile' },
   { href: '/settings', label: 'Settings' },
 ];
 
+/** Pages a signed-out visitor can open: no nav, and nothing polled. */
+const BARE = ['/login', '/signup', '/guide'];
+
 export function Nav() {
   const pathname = usePathname();
+  if (BARE.includes(pathname)) return null;
+  return <NavBar pathname={pathname} />;
+}
+
+function NavBar({ pathname }) {
 
   // A slow poll, purely so the "waiting for review" count and the provider dot
   // stay honest as you move around. This is a database read — it costs nothing.
@@ -28,6 +37,8 @@ export function Nav() {
   // Missing resume is a standing blocker, not an event — tailoring stays off
   // every run until it is provided, so the nav carries the reminder.
   const needsResume = Boolean(data) && data.resume?.present === false;
+  const needsProfile = (data?.profile?.gaps?.length ?? 0) > 0;
+  const { data: me } = useFetch(() => api.me());
   const running = Boolean(data?.runs?.active_run_id);
   const providers = data?.llm ?? [];
   const activeProvider = providers.find((provider) => provider.available);
@@ -43,7 +54,7 @@ export function Nav() {
           Job Hunt Agent
         </Link>
 
-        <nav className="flex items-center gap-1">
+        <nav className="flex flex-wrap items-center gap-1">
           {LINKS.map((link) => {
             const active = link.href === '/' ? pathname === '/' : pathname.startsWith(link.href);
             return (
@@ -59,6 +70,12 @@ export function Nav() {
                   <span className="ml-1.5 rounded bg-warn-wash px-1.5 py-px text-[10px] font-medium text-warn tabular-nums">
                     {waiting}
                   </span>
+                )}
+                {link.href === '/profile' && needsProfile && (
+                  <span
+                    className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-warn align-middle"
+                    title="Your profile is incomplete — jobs are scored against it"
+                  />
                 )}
                 {link.href === '/resume' && needsResume && (
                   <span
@@ -91,9 +108,48 @@ export function Nav() {
             </Link>
           )}
 
-          {error && <span className="text-danger">api offline</span>}
+          {error && error.status !== 401 && <span className="text-danger">api offline</span>}
+
+          {me?.user && <AccountMenu user={me.user} />}
         </div>
       </div>
     </header>
+  );
+}
+
+function AccountMenu({ user }) {
+  const signOut = async () => {
+    try {
+      await api.logout();
+    } finally {
+      window.location.replace('/login');
+    }
+  };
+
+  return (
+    <details className="relative">
+      <summary
+        className="flex cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 py-1 text-secondary hover:bg-hover hover:text-body"
+        title={user.email}
+      >
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-info-wash text-[10px] font-semibold text-info">
+          {user.name.trim().charAt(0).toUpperCase() || '?'}
+        </span>
+        <span className="max-w-24 truncate">{user.name.split(' ')[0]}</span>
+        {user.is_admin && <span className="rounded bg-hover px-1 text-[9px] text-muted">admin</span>}
+      </summary>
+      <div className="absolute right-0 mt-1 w-52 rounded-lg border border-line bg-surface p-1 shadow-lg">
+        <p className="truncate px-2.5 py-1.5 text-[11px] text-muted">{user.email}</p>
+        <Link href="/profile" className="block rounded-md px-2.5 py-1.5 text-xs text-body hover:bg-hover">
+          Profile &amp; connections
+        </Link>
+        <Link href="/guide" className="block rounded-md px-2.5 py-1.5 text-xs text-body hover:bg-hover">
+          User guide
+        </Link>
+        <button onClick={signOut} className="block w-full rounded-md px-2.5 py-1.5 text-left text-xs text-body hover:bg-hover">
+          Sign out
+        </button>
+      </div>
+    </details>
   );
 }
